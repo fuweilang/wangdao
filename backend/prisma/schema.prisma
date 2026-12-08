@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:../data/wangdao.db"
+}
+
+// 一期只有 admin，enterpriseId 为空，看全部。
+// 二期把 role 设为 enterprise 并填上 enterpriseId，列表接口已按这个范围过滤。
+model User {
+  id           String      @id @default(cuid())
+  username     String      @unique
+  passwordHash String
+  role         String      @default("admin")
+  enterpriseId String?
+  enterprise   Enterprise? @relation(fields: [enterpriseId], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now())
+}
+
+model Enterprise {
+  id               String            @id @default(cuid())
+  name             String
+  brandName        String            @default("")
+  aliases          String            @default("")
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  users            User[]
+  negativeKeywords NegativeKeyword[]
+  suggestTerms     SuggestTerm[]
+  recommendTerms   RecommendTerm[]
+  serpResults      SerpResult[]
+}
+
+model NegativeKeyword {
+  id           String     @id @default(cuid())
+  enterpriseId String
+  enterprise   Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Cascade)
+  text         String
+
+  @@unique([enterpriseId, text])
+}
+
+model SuggestTerm {
+  id           String     @id @default(cuid())
+  enterpriseId String
+  enterprise   Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Cascade)
+  seed         String
+  platform     String
+  word         String
+  source       String     @default("5118")
+  shotFile     String     @default("")
+  hitCount     Int        @default(1)
+  firstSeenAt  DateTime   @default(now())
+  fetchedAt    DateTime   @default(now())
+  sourceAt     String     @default("")
+
+  @@unique([enterpriseId, seed, platform, word])
+  @@index([enterpriseId, fetchedAt])
+}
+
+model RecommendTerm {
+  id           String     @id @default(cuid())
+  enterpriseId String
+  enterprise   Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Cascade)
+  seed         String
+  platform     String
+  word         String
+  shotFile     String     @default("")
+  hitCount     Int        @default(1)
+  firstSeenAt  DateTime   @default(now())
+  fetchedAt    DateTime   @default(now())
+
+  @@unique([enterpriseId, seed, platform, word])
+  @@index([enterpriseId, fetchedAt])
+}
+
+model SerpResult {
+  id            String     @id @default(cuid())
+  enterpriseId  String
+  enterprise    Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Cascade)
+  keyword       String
+  page          Int
+  rank          Int
+  title         String
+  snippet       String     @default("")
+  url           String     @default("")
+  shotFile      String     @default("")
+  mentioned     Boolean    @default(false)
+  negativeHit   Boolean    @default(false)
+  negativeWords String     @default("")
+  aiSentiment   String     @default("")
+  aiReason      String     @default("")
+  createdAt     DateTime   @default(now())
+
+  @@index([enterpriseId, createdAt])
+}
+
+model AppSetting {
+  id            String @id @default("default")
+  suggestApiUrl String @default("https://apis.5118.com/suggest/list")
+  suggestApiKey String @default("")
+  aiBaseUrl     String @default("")
+  aiApiKey      String @default("")
+  aiModel       String @default("")
+}

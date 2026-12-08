@@ -1,0 +1,8 @@
+node_modules
+dist
+desktop/release
+frontend/public/downloads
+data
+*.db
+*.db-journal
+.DS_Store
